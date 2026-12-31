@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;200;300;400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -68,33 +66,26 @@ body {
   color: hsl(var(--foreground));
 }
 
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
-.animate-blink {
-  animation: blink 1s step-end infinite;
-}
-
-a {
+/* Estilos de elemento do admin e da entrevista. A página inicial tem os seus em src/landing/landing.css.
+   :where() mantém a especificidade original, então as classes do Tailwind continuam vencendo. */
+:where(html:not(.pagina-landing)) a {
   font-weight: 500;
   color: hsl(var(--foreground));
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
-a:hover {
+:where(html:not(.pagina-landing)) a:hover {
   color: hsl(var(--muted-foreground));
 }
 
-h1 {
+:where(html:not(.pagina-landing)) h1 {
   font-size: 3.2em;
   line-height: 1.1;
   font-weight: 700;
 }
 
-button {
+:where(html:not(.pagina-landing)) button {
   border-radius: var(--radius);
   border: 1px solid hsl(var(--border));
   padding: 0.6em 1.2em;
@@ -106,12 +97,12 @@ button {
   transition: all 0.2s ease;
 }
 
-button:hover {
+:where(html:not(.pagina-landing)) button:hover {
   border-color: hsl(var(--ring));
 }
 
-button:focus,
-button:focus-visible {
+:where(html:not(.pagina-landing)) button:focus,
+:where(html:not(.pagina-landing)) button:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
@@ -121,10 +112,10 @@ button:focus-visible {
     color: #171717;
     background-color: #ffffff;
   }
-  a:hover {
+  :where(html:not(.pagina-landing)) a:hover {
     color: #404040;
   }
-  button {
+  :where(html:not(.pagina-landing)) button {
     background-color: transparent;
   }
 }
