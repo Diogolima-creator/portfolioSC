@@ -1,13 +1,14 @@
 import '@fontsource-variable/geist'
 import './landing.css'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion'
-import { LuArrowRight, LuArrowUpRight, LuCloud, LuLayoutGrid, LuLifeBuoy, LuMail, LuMonitorSmartphone, LuPause, LuPlay, LuSmartphone, LuUsers } from 'react-icons/lu'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionStyle, type MotionValue } from 'framer-motion'
+import { LuArrowRight, LuArrowUpRight, LuLayoutGrid, LuMail, LuMonitorSmartphone, LuPause, LuPlay, LuUsers } from 'react-icons/lu'
 import type { IconType } from 'react-icons'
 import { useLanguage } from '../contexts/LanguageContext'
 import { ExpandableTabs } from './ExpandableTabs'
-import { Pontos } from './Pontos'
+import { Mar } from './Mar'
 import { usePerto } from './usePerto'
+import { Viajantes } from './Viajantes'
 
 const CONTATO = '#contato'
 const EMAIL = 'mailto:contato@brig.dev.br'
@@ -34,86 +35,164 @@ function Topo() {
   )
 }
 
-function Abertura() {
+/** Painel preto que se abre até as bordas da tela conforme sobe. */
+function PainelPreto({ className = '', children }: { className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const reduz = useReducedMotion()
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.72', 'start 0.08'] })
+  const recorte = useTransform(scrollYProgress, (p) => `inset(0 calc(var(--margem) * ${1 - p}) round ${20 * (1 - p)}px)`)
+  return <motion.div ref={ref} style={reduz ? undefined : { clipPath: recorte }} className={`painel-preto ${className}`}>{children}</motion.div>
+}
+
+function Abertura({ parado, setParado }: { parado: boolean; setParado: (v: boolean) => void }) {
   const reduz = useReducedMotion()
   const t = useT()
-  const [parado, setParado] = useState(false)
   return (
-    <section id="inicio" className="scroll-mt-16 px-3 md:px-8">
-      <div className="mx-auto max-w-[1000px] pb-9 pt-10 text-center md:pb-10 md:pt-9">
+    <section id="inicio" className="scroll-mt-16">
+      <div className="mx-auto max-w-[1000px] px-4 pb-9 pt-10 text-center md:pb-10 md:pt-9">
         <h1 className="text-[clamp(42px,min(5.4vw,8.4vh),84px)] font-medium leading-[1.02] tracking-[-0.055em]">{t('Software sob medida para a sua empresa', 'Custom software for your business')}</h1>
         <p className="mx-auto mt-4 max-w-[590px] px-3 text-[18px] leading-normal text-[color:var(--suave)] md:text-[20px]">{t('A Brig projeta, constrói e mantém sites, aplicativos e sistemas, com suporte técnico 24 horas por dia.', 'Brig designs, builds and maintains websites, apps and systems, with technical support 24 hours a day.')}</p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 md:gap-x-7 gap-y-2"><a className="botao" href={CONTATO}>{t('Falar com a Brig', 'Talk to Brig')}</a><a className="seta" href="#servicos">{t('Ver o que fazemos', 'See what we do')} <LuArrowRight size={18} /></a></div>
       </div>
-      <div className="painel-preto">
-        <Pontos parado={parado} descricao={t('Pontos de luz formam o barco da Brig sobre o mar e se transformam em código, celular e nuvem.', 'Points of light form the Brig ship over the sea and turn into code, a phone and a cloud.')} />
+      <PainelPreto className="abertura">
+        <Mar parado={parado} />
+        <div data-forma="barco" role="img" aria-label={t('O barco da Brig, formado por pontos de luz, navega sobre o mar.', 'The Brig ship, made of points of light, sails over the sea.')} className="barco-abertura" />
         {!reduz && <button type="button" className="pausa" onClick={() => setParado(!parado)} aria-label={parado ? t('Continuar animação', 'Resume animation') : t('Pausar animação', 'Pause animation')}>{parado ? <LuPlay size={17} fill="currentColor" /> : <LuPause size={17} fill="currentColor" />}</button>}
-      </div>
+      </PainelPreto>
     </section>
   )
 }
 
-const Linhas = ({ itens }: { itens: [string, string][] }) => <dl className="lista">{itens.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
-
 type T = ReturnType<typeof useT>
-const servicos = (t: T): { id: string; nome: string; curto: string; icone: IconType; texto: string; prova: ReactNode }[] => [
-  { id: 'sites', nome: t('Sites e sistemas', 'Websites and systems'), curto: 'Sites', icone: LuMonitorSmartphone, texto: t('Sites e sistemas web modernos, rápidos e preparados para busca, feitos para o jeito que a sua empresa trabalha.', 'Modern, fast and search-ready websites and web systems, shaped around the way your company works.'),
-    prova: <a href="https://fechalead.com.br/" className="quadro group"><span className="imagem"><img src="/images/fechalead-preview.webp" width="700" height="840" loading="lazy" alt={t('Página inicial do FechaLead', 'FechaLead home page')} /></span><span className="legenda"><span><b>FechaLead</b>{t('Prospecção B2B para encontrar empresas alinhadas ao seu serviço.', 'B2B prospecting to find companies that match your service.')}</span><LuArrowUpRight size={20} className="shrink-0" /></span></a> },
-  { id: 'apps', nome: t('Aplicativos', 'Mobile apps'), curto: 'Apps', icone: LuSmartphone, texto: t('Aplicativos nativos e híbridos para Android e iPhone, com foco em desempenho.', 'Native and hybrid apps for Android and iPhone, built for performance.'),
-    prova: <div className="quadro"><div className="palco-app"><div className="aparelho"><img src="/images/vendperto.jpg" loading="lazy" alt={t('Tela inicial do app VendPerto', 'VendPerto app home screen')} /></div><blockquote>{t('“Estou adorando o app! A experiência é limpa e funcional. Sou fã do trabalho de vocês!”', '“I am loving the app! The experience is clean and functional. I am a fan of your work!”')}<cite>Lusandro Araujo, {t('CTO do VendPerto', 'CTO at VendPerto')}</cite></blockquote></div><div className="legenda"><span><b>VendPerto</b>{t('Rede de minimercados e padarias em condomínios e empresas.', 'A network of minimarkets and bakeries in residential buildings and companies.')}</span><span className="lojas"><a href="https://play.google.com/store/apps/details?id=com.vendperto.app">Google Play</a><a href="https://apps.apple.com/br/app/vendperto/id6759847437?l=en-GB">App Store</a></span></div></div> },
-  { id: 'nuvem', nome: t('Nuvem e segurança', 'Cloud and security'), curto: t('Nuvem', 'Cloud'), icone: LuCloud, texto: t('Infraestrutura que cresce com a sua operação e protege os seus dados.', 'Infrastructure that grows with your operation and protects your data.'),
-    prova: <div className="quadro cheio"><Linhas itens={[[t('Nuvem', 'Cloud'), t('Implantação e gestão, com escala quando a demanda cresce.', 'Deployment and management, scaling as demand grows.')], [t('Cibersegurança', 'Cybersecurity'), t('Proteção de dados e de sistemas.', 'Protection for data and systems.')], [t('Consultoria', 'Consulting'), t('Revisão de processos e de infraestrutura de TI.', 'Review of IT processes and infrastructure.')]]} /></div> },
-  { id: 'suporte', nome: t('Suporte 24/7', '24/7 support'), curto: t('Suporte', 'Support'), icone: LuLifeBuoy, texto: t('O trabalho continua depois da entrega. O suporte técnico atende todos os dias, a qualquer hora.', 'The work continues after delivery. Technical support is there every day, at any hour.'),
-    prova: <div className="quadro preto"><p className="numero">24/7</p><p>{t('Madrugada, fim de semana ou feriado: a sua operação não fica sozinha.', 'Late at night, on weekends or holidays: your operation is never on its own.')}</p></div> },
+type Cena = { id: string; nome: string; texto: string; itens: [string, string][]; prova?: { selo?: string; nome: string; tec: string; href: string } }
+const IDS = ['sites', 'apps', 'ia', 'nuvem', 'suporte']
+const cenas = (t: T): Cena[] => [
+  { id: 'sites', nome: t('Sites e sistemas', 'Websites and systems'), texto: t('Do site que apresenta a empresa ao sistema que roda a operação inteira.', 'From the website that presents your company to the system that runs the whole operation.'),
+    itens: [[t('Sites e landing pages', 'Websites and landing pages'), t('Rápidos, bonitos no celular e preparados para busca.', 'Fast, great on phones and ready for search.')], [t('Sistemas sob medida', 'Custom systems'), t('Painéis, cadastros e processos no formato da sua empresa.', 'Dashboards, records and processes shaped to your company.')], [t('Integrações', 'Integrations'), t('O sistema novo conversa com os que você já usa.', 'The new system talks to the ones you already use.')]],
+    prova: { nome: 'FechaLead', tec: 'Next.js, NestJS, PostgreSQL, Redis', href: 'https://fechalead.com.br/' } },
+  { id: 'apps', nome: t('Aplicativos', 'Mobile apps'), texto: t('Aplicativos para Android e iPhone que o seu cliente abre todo dia.', 'Android and iPhone apps your customers open every day.'),
+    itens: [[t('Nas duas lojas', 'On both stores'), t('Do protótipo à publicação no Google Play e na App Store.', 'From prototype to release on Google Play and the App Store.')], [t('Recursos do aparelho', 'Device features'), t('Câmera, leitura de código de barras e notificações.', 'Camera, barcode scanning and notifications.')], [t('Desempenho', 'Performance'), t('Nativo ou híbrido, conforme o que o projeto pede.', 'Native or hybrid, depending on what the project needs.')]],
+    prova: { nome: 'VendPerto', tec: 'React Native, TypeScript, AWS Rekognition, OneSignal', href: '#projetos' } },
+  { id: 'ia', nome: t('Inteligência artificial', 'Artificial intelligence'), texto: t('IA que trabalha dentro do seu processo, com regra clara do que pode e do que não pode fazer.', 'AI that works inside your process, with clear rules on what it can and cannot do.'),
+    itens: [[t('Atendimento no WhatsApp', 'WhatsApp service'), t('Responde com a sua tabela e chama você quando não sabe.', 'Answers from your price list and calls you when it does not know.')], [t('Imagens e documentos', 'Images and documents'), t('Reconhecimento por câmera e conferência de boletos.', 'Camera recognition and invoice checking.')], [t('Apoio a vendas', 'Sales support'), t('Encontra empresas e prepara a primeira conversa.', 'Finds companies and prepares the first conversation.')]],
+    prova: { selo: t('Em pré-venda', 'On pre-sale'), nome: 'Time Ágil', tec: t('Cinco funcionários de IA no WhatsApp', 'Five AI employees on WhatsApp'), href: 'https://agil.movimentaoficial.com.br/' } },
+  { id: 'nuvem', nome: t('Nuvem e segurança', 'Cloud and security'), texto: t('Infraestrutura que cresce com a sua operação e protege os seus dados.', 'Infrastructure that grows with your operation and protects your data.'),
+    itens: [[t('Implantação e gestão', 'Deployment and management'), t('Seu sistema no ar, com escala quando a demanda cresce.', 'Your system online, scaling as demand grows.')], [t('Cibersegurança', 'Cybersecurity'), t('Proteção de dados e de sistemas.', 'Protection for data and systems.')], [t('Consultoria de TI', 'IT consulting'), t('Revisão de processos e de infraestrutura, com plano do que mudar.', 'Review of processes and infrastructure, with a plan for what to change.')]] },
+  { id: 'suporte', nome: t('Suporte 24/7', '24/7 support'), texto: t('O trabalho continua depois da entrega. Madrugada, fim de semana ou feriado, tem gente da Brig do outro lado.', 'The work continues after delivery. Late at night, on weekends or holidays, someone from Brig is on the other side.'),
+    itens: [[t('Todos os dias', 'Every day'), t('Atendimento técnico 24 horas, 7 dias por semana.', 'Technical support 24 hours a day, 7 days a week.')], [t('Continuidade', 'Continuity'), t('Falhas tratadas para a sua operação não parar.', 'Failures handled so your operation does not stop.')], [t('Direto com a equipe', 'Straight to the team'), t('Você fala com quem construiu o sistema.', 'You talk to the people who built the system.')]] },
 ]
 
-function Servicos() {
+const TELA_ALTA = '(min-width: 1024px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)'
+const assinar = (f: () => void) => { const m = matchMedia(TELA_ALTA); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }
+
+const SOBE = { fora: { opacity: 0, y: 44 }, dentro: { opacity: 1, y: 0, transition: { duration: .7, ease: [.16, 1, .3, 1] as const } }, sai: { opacity: 0, y: -24, transition: { duration: .16 } } }
+function TextoCena({ c, vivo }: { c: Cena; vivo: boolean }) {
   const t = useT()
-  const SERVICOS = servicos(t)
-  const [id, setId] = useState('sites')
-  const reduz = useReducedMotion()
+  const v = vivo ? SOBE : undefined
+  return (
+    <motion.div initial={vivo ? 'fora' : false} animate="dentro" exit="sai" transition={{ staggerChildren: vivo ? .06 : 0 }} className="texto-cena">
+      <motion.h3 variants={v}>{c.nome}</motion.h3>
+      <motion.p variants={v} className="resumo">{c.texto}</motion.p>
+      <dl>{c.itens.map(([a, b]) => <motion.div key={a} variants={v}><dt>{a}</dt><dd>{b}</dd></motion.div>)}</dl>
+      {c.prova ? <motion.a variants={v} href={c.prova.href} className="prova"><span>{c.prova.selo ?? t('Já no ar', 'Already live')}</span><b>{c.prova.nome}</b><i>{c.prova.tec}</i><LuArrowUpRight size={20} aria-hidden /></motion.a> : null}
+    </motion.div>
+  )
+}
+
+/** Continuação da abertura: o mesmo mar escuro, e o barco vira cada serviço. */
+function Servicos({ parado }: { parado: boolean }) {
+  const t = useT()
+  const CENAS = cenas(t)
+  // Em telas altas a cena fica presa e a rolagem troca o serviço. Nas demais, as cenas vêm uma depois da outra.
+  const preso = useSyncExternalStore(assinar, () => matchMedia(TELA_ALTA).matches)
+  const [id, setId] = useState(IDS[0])
+  const secao = useRef<HTMLElement>(null)
   const refs = useRef<Record<string, HTMLButtonElement | null>>({})
-  const s = SERVICOS.find((x) => x.id === id)!
+  const { scrollYProgress } = useScroll({ target: secao, offset: ['start start', 'end end'] })
+  useMotionValueEvent(scrollYProgress, 'change', (p) => { if (preso) setId(IDS[Math.min(IDS.length - 1, Math.floor(p * IDS.length))]) })
+  const ir = (n: string) => {
+    const e = secao.current
+    if (e) scrollTo({ top: e.getBoundingClientRect().top + scrollY + ((IDS.indexOf(n) + .5) / IDS.length) * (e.offsetHeight - innerHeight), behavior: 'smooth' })
+  }
   const teclar = (e: React.KeyboardEvent) => {
     const d = ['ArrowDown', 'ArrowRight'].includes(e.key) ? 1 : ['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 0
-    if (!d) return
+    const ponta = e.key === 'Home' ? IDS[0] : e.key === 'End' ? IDS[IDS.length - 1] : null
+    if (!d && !ponta) return
     e.preventDefault()
-    const n = SERVICOS[(SERVICOS.indexOf(s) + d + SERVICOS.length) % SERVICOS.length].id
-    setId(n); refs.current[n]?.focus()
+    // Parte da aba em foco, não da ativa: setas rápidas não perdem passo enquanto a rolagem chega.
+    const foco = IDS.find((i) => refs.current[i] === document.activeElement) ?? id
+    const n = ponta ?? IDS[(IDS.indexOf(foco) + d + IDS.length) % IDS.length]
+    ir(n); refs.current[n]?.focus({ preventScroll: true })
   }
+  const titulo = <h2>{t('Uma equipe para o projeto inteiro', 'One team for the whole project')}</h2>
+  if (!preso) return (
+    <section id="servicos" ref={secao} className="servicos">
+      {titulo}
+      {CENAS.map((c) => <article key={c.id} className="cena"><div data-forma={c.id} aria-hidden className="forma-cena" /><TextoCena c={c} vivo={false} /></article>)}
+    </section>
+  )
   return (
-    <section id="servicos" className="mx-auto max-w-[1440px] scroll-mt-10 px-5 pt-24 md:px-8 md:pt-36">
-      <h2 className="titulo">{t('Uma equipe para o projeto inteiro', 'One team for the whole project')}</h2>
-      <div className="mt-10 grid gap-8 md:mt-16 md:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] md:gap-16">
-        <div>
-          <div role="tablist" aria-label={t('Serviços', 'Services')} aria-orientation="vertical" className="abas" onKeyDown={teclar}>
-            {SERVICOS.map(({ id: i, nome, curto }) => <button key={i} ref={(n) => { refs.current[i] = n }} type="button" role="tab" id={`aba-${i}`} aria-controls="painel" aria-selected={i === id} aria-label={nome} tabIndex={i === id ? 0 : -1} onClick={() => setId(i)}><span className="max-md:hidden">{nome}</span><span className="md:hidden">{curto}</span></button>)}
-          </div>
+    <section id="servicos" ref={secao} className="servicos preso">
+      <div className="palco-cenas">
+        <Mar parado={parado} className="mar-lateral" />
+        {titulo}
+        <div id="painel" role="tabpanel" aria-labelledby={`aba-${id}`} className="cena">
+          <AnimatePresence mode="wait" initial={false}><TextoCena key={id} c={CENAS[IDS.indexOf(id)]} vivo /></AnimatePresence>
+          <div data-forma={id} aria-hidden className="forma-cena" />
         </div>
-        <div id="painel" role="tabpanel" aria-labelledby={`aba-${id}`} className="palco">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={id} initial={reduz ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={reduz ? undefined : { opacity: 0, transition: { duration: .12 } }} transition={{ duration: .5, ease: [.16, 1, .3, 1] }}>
-              <p className="mb-6 max-w-[600px] text-[19px] leading-normal md:text-[22px] md:tracking-[-0.015em]">{s.texto}</p>{s.prova}
-            </motion.div>
-          </AnimatePresence>
+        <div role="tablist" aria-label={t('Serviços', 'Services')} className="trilha" onKeyDown={teclar}>
+          {CENAS.map((c, i) => <Passo key={c.id} p={scrollYProgress} i={i}><button ref={(n) => { refs.current[c.id] = n }} type="button" role="tab" id={`aba-${c.id}`} aria-controls="painel" aria-selected={c.id === id} tabIndex={c.id === id ? 0 : -1} onClick={() => ir(c.id)}>{c.nome}</button></Passo>)}
         </div>
       </div>
     </section>
   )
+}
+function Passo({ p, i, children }: { p: MotionValue<number>; i: number; children: ReactNode }) {
+  const escala = useTransform(p, [i / IDS.length, (i + 1) / IDS.length], [0, 1])
+  return <div role="presentation" className="passo"><motion.span aria-hidden style={{ scaleX: escala }} />{children}</div>
+}
+
+/** Página do projeto dentro da moldura: ela rola junto com a rolagem do visitante. */
+function TelaViva({ src, alt }: { src: string; alt: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const reduz = useReducedMotion()
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.6', 'end 0'] })
+  return <span ref={ref} className="tela"><motion.img src={src} alt={alt} loading="lazy" style={reduz ? undefined : { '--rolagem': scrollYProgress } as MotionStyle} /></span>
 }
 
 function Projetos() {
   const t = useT()
   const itens = [
-    { nome: 'Movimenta', texto: t('Organiza marcas, agenda publicações e mostra os resultados.', 'Organizes brands, schedules posts and shows the results.'), img: '/landing/projeto-movimenta.webp', href: 'https://movimentaoficial.com.br/' },
-    { nome: 'Time Ágil', texto: t('Cinco funcionários de IA que atendem no WhatsApp da empresa.', 'Five AI employees that work inside the company WhatsApp.'), img: '/landing/projeto-agil.webp', href: 'https://agil.movimentaoficial.com.br/' },
+    { nome: 'VendPerto', texto: t('O app de uma rede de minimercados e padarias em condomínios e empresas. O cliente entra, escolhe e finaliza a compra pelo celular.', 'The app of a network of minimarkets and bakeries in residential buildings and companies. Customers walk in, choose and check out on their phones.'),
+      faz: [t('Abre a porta do mercado pelo celular', 'Unlocks the market door from the phone'), t('Lê o código de barras e mostra o preço', 'Scans the barcode and shows the price'), t('Ofertas, carrinho e compra no app', 'Offers, cart and checkout in the app')],
+      tec: 'React Native, TypeScript, AWS Rekognition, OneSignal', links: [['Google Play', 'https://play.google.com/store/apps/details?id=com.vendperto.app'], ['App Store', 'https://apps.apple.com/br/app/vendperto/id6759847437?l=en-GB']],
+      fala: t('“Estou adorando o app! A experiência é limpa e funcional. Sou fã do trabalho de vocês!”', '“I am loving the app! The experience is clean and functional. I am a fan of your work!”'), visual: <div className="aparelho"><img src="/images/vendperto.jpg" loading="lazy" alt={t('Tela inicial do app VendPerto', 'VendPerto app home screen')} /></div> },
+    { nome: 'FechaLead', texto: t('Prospecção B2B para quem presta serviço. A partir do perfil do negócio, encontra empresas com potencial e prepara a conversa.', 'B2B prospecting for service providers. From your business profile, it finds companies with potential and prepares the conversation.'),
+      faz: [t('Busca empresas alinhadas ao serviço', 'Searches for companies that match the service'), t('Reúne informações para abordar com contexto', 'Gathers information to approach with context'), t('Organiza contatos e próximas conversas', 'Organizes contacts and next conversations')],
+      tec: 'Next.js, NestJS, TypeScript, PostgreSQL, Redis', links: [['fechalead.com.br', 'https://fechalead.com.br/']], visual: <TelaViva src="/landing/projeto-fechalead.webp" alt={t('Página inicial do FechaLead', 'FechaLead home page')} /> },
+    { nome: 'Movimenta', texto: t('Produto da Brig para quem cuida de uma ou várias marcas. O vídeo pronto entra, e a rotina de publicação sai organizada.', 'A Brig product for people who run one or several brands. The finished video goes in and an organized posting routine comes out.'),
+      faz: [t('Vídeo, legenda e capa no mesmo fluxo', 'Video, caption and cover in the same flow'), t('Calendário com dia, hora e rede de cada envio', 'Calendar with day, time and network for each post'), t('Resultados para escolher o próximo post', 'Results to choose the next post')],
+      tec: t('Instagram, YouTube Shorts e TikTok', 'Instagram, YouTube Shorts and TikTok'), links: [['movimentaoficial.com.br', 'https://movimentaoficial.com.br/']], visual: <TelaViva src="/landing/projeto-movimenta.webp" alt={t('Página inicial do Movimenta', 'Movimenta home page')} /> },
+    { nome: 'Time Ágil', texto: t('Cinco funcionários de IA que trabalham juntos no WhatsApp da empresa. Cada um tem a sua função, e um confere os outros.', 'Five AI employees working together on the company WhatsApp. Each one has a role, and one checks the others.'),
+      faz: [t('Responde clientes com o preço da sua tabela', 'Answers customers with your price list'), t('Retoma quem pediu preço e sumiu', 'Follows up with people who asked for a price and vanished'), t('Confere boleto em foto ou PDF', 'Checks invoices from a photo or PDF')],
+      tec: t('Em pré-venda', 'On pre-sale'), links: [['agil.movimentaoficial.com.br', 'https://agil.movimentaoficial.com.br/']], visual: <TelaViva src="/landing/projeto-agil.webp" alt={t('Página inicial do Time Ágil', 'Time Ágil home page')} /> },
   ]
   return (
-    <section id="projetos" className="mx-auto max-w-[1440px] scroll-mt-10 px-5 pt-28 md:px-8 md:pt-40">
-      <h2 className="titulo">{t('Também criamos os nossos produtos', 'We build our own products too')}</h2>
-      <div className="mt-10 grid gap-5 md:mt-14 md:grid-cols-2">
-        {itens.map((p) => <a key={p.nome} href={p.href} className="quadro group"><span className="tela"><img src={p.img} width="1200" height="742" loading="lazy" alt={`${t('Página inicial', 'Home page')}: ${p.nome}`} /></span><span className="legenda"><span><b>{p.nome}</b>{p.texto}</span><LuArrowUpRight size={20} className="shrink-0" /></span></a>)}
-      </div>
+    <section id="projetos" className="projetos">
+      <div className="cabeca"><h2 className="titulo">{t('O que já saiu do papel', 'What is already out there')}</h2><div data-forma="janelas" aria-hidden className="canto" /></div>
+      {itens.map((p, i) => (
+        <article key={p.nome} className={`projeto ${i % 2 ? 'escuro' : ''}`} style={{ top: `${84 + i * 14}px` }}>
+          <div className="sobre">
+            <h3>{p.nome}</h3>
+            <p>{p.texto}</p>
+            <ul>{p.faz.map((x) => <li key={x}>{x}</li>)}</ul>
+            {p.fala ? <blockquote>{p.fala}<cite>Lusandro Araujo, {t('CTO do VendPerto', 'CTO at VendPerto')}</cite></blockquote> : null}
+            <p className="tec">{p.tec}</p>
+            <div className="links">{p.links.map(([n, h]) => <a key={n} href={h}>{n}<LuArrowUpRight size={18} aria-hidden /></a>)}</div>
+          </div>
+          <div className="mostra">{p.visual}</div>
+        </article>
+      ))}
     </section>
   )
 }
@@ -129,13 +208,15 @@ function Nome() {
   const frase = t('Brig vem de bergantim, o navio que levava líderes, cargas valiosas e missões estratégicas ao destino. É assim que tratamos cada projeto: com agilidade, direção e propósito.', 'Brig comes from brigantine, the ship that carried leaders, valuable cargo and strategic missions to their destination. That is how we treat every project: with agility, direction and purpose.')
   const ps = frase.split(' ')
   return (
-    <section className="px-3 pt-28 md:px-8 md:pt-40">
-      <div className="mx-auto max-w-[1376px] rounded-[20px] bg-[#050505] px-6 py-24 text-white md:px-16 md:py-40">
-        <img src="/landing/brig-icone.png" alt="" className="mb-10 w-16 invert md:w-20" />
-        <p ref={ref} className="max-w-[1100px] text-[clamp(28px,4.1vw,58px)] font-medium leading-[1.16] tracking-[-0.04em]" style={{ textWrap: 'pretty' }}>
-          {reduz ? frase : ps.map((x, i) => <Palavra key={`${i}${x}`} p={scrollYProgress} de={i / ps.length} ate={Math.min(1, (i + 4) / ps.length)}>{x}</Palavra>)}
-        </p>
-      </div>
+    <section className="pt-28 md:pt-40">
+      <PainelPreto className="nome">
+        <div className="nome-dentro">
+          <p ref={ref} className="text-[clamp(28px,3.7vw,54px)] font-medium leading-[1.16] tracking-[-0.04em]" style={{ textWrap: 'pretty' }}>
+            {reduz ? frase : ps.map((x, i) => <Palavra key={`${i}${x}`} p={scrollYProgress} de={i / ps.length} ate={Math.min(1, (i + 4) / ps.length)}>{x}</Palavra>)}
+          </p>
+          <div data-forma="barco" aria-hidden className="barco-nome" />
+        </div>
+      </PainelPreto>
     </section>
   )
 }
@@ -150,14 +231,15 @@ function Equipe() {
   return (
     <section id="equipe" className="mx-auto max-w-[1440px] scroll-mt-10 px-5 pt-28 md:px-8 md:pt-40">
       <h2 className="titulo">{t('Você fala com quem constrói', 'You talk to the people who build')}</h2>
-      <ul className="gente">
-        {gente.map((g) => <li key={g.nome}><picture><source media="(max-width: 767px)" srcSet={`/landing/equipe/${g.foto}-p.webp`} /><img src={`/landing/equipe/${g.foto}.webp`} width="900" height="900" loading="lazy" alt={`${t('Retrato de', 'Portrait of')} ${g.nome}`} /></picture><div><h3>{g.nome}</h3><p className="cargo">{g.cargo}</p><p>{g.texto}</p><a className="seta" href={g.link}>LinkedIn <LuArrowUpRight size={17} /><span className="sr-only">{g.nome}</span></a></div></li>)}
+      <ul className="gente" data-forma="retratos">
+        {gente.map((g) => <li key={g.nome}><picture data-alvo={`/landing/equipe/${g.foto}-p.webp`}><source media="(max-width: 767px)" srcSet={`/landing/equipe/${g.foto}-p.webp`} /><img src={`/landing/equipe/${g.foto}.webp`} width="900" height="900" loading="lazy" alt={`${t('Retrato de', 'Portrait of')} ${g.nome}`} /></picture><div><h3>{g.nome}</h3><p className="cargo">{g.cargo}</p><p>{g.texto}</p><a className="seta" href={g.link}>LinkedIn <LuArrowUpRight size={17} /><span className="sr-only">{g.nome}</span></a></div></li>)}
       </ul>
     </section>
   )
 }
 
-function Contato() {
+/** Fecho da página: o mesmo mar da abertura, com o contato e a marca escrita em pontos. */
+function Final({ parado }: { parado: boolean }) {
   const t = useT()
   const [nome, setNome] = useState('')
   const [ideia, setIdeia] = useState('')
@@ -167,31 +249,30 @@ function Contato() {
     location.href = `${EMAIL}?subject=${encodeURIComponent(`${t('Projeto de', 'Project from')} ${nome.trim()}`)}&body=${encodeURIComponent(ideia.trim())}`
   }
   return (
-    <section id="contato" className="mx-auto grid max-w-[1440px] scroll-mt-10 gap-10 px-5 pb-24 pt-28 md:grid-cols-2 md:gap-16 md:px-8 md:pb-32 md:pt-40">
-      <div>
-        <h2 className="text-[clamp(42px,6vw,84px)] font-medium leading-[1.02] tracking-[-0.055em]">{t('Conte o que você precisa', 'Tell us what you need')}</h2>
-        <p className="mt-6 max-w-[430px] text-[18px] leading-normal text-[color:var(--suave)]">{t('Uma ideia, um sistema que trava ou um processo ainda feito na planilha. A conversa começa por e-mail.', 'An idea, a system that keeps failing or a process still done in spreadsheets. The conversation starts by email.')}</p>
-        <a className="mt-6 inline-flex min-h-11 items-center text-[20px] font-medium underline decoration-1 underline-offset-[6px] hover:text-[color:var(--suave)]" href={EMAIL}>contato@brig.dev.br</a>
-      </div>
-      <form onSubmit={abrir} className="formulario">
-        <label>{t('Seu nome', 'Your name')}<input required name="nome" autoComplete="name" maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} /></label>
-        <label>{t('Seu projeto', 'Your project')}<textarea required name="projeto" rows={6} maxLength={900} value={ideia} onChange={(e) => setIdeia(e.target.value)} /></label>
-        <button className="botao justify-center" type="submit">{t('Abrir no meu e-mail', 'Open in my email')}</button>
-        <p className="text-[15px] text-[color:var(--suave)]">{t('O texto abre pronto no seu aplicativo de e-mail para você revisar e enviar.', 'The message opens in your email app, ready for you to review and send.')}</p>
-      </form>
-    </section>
-  )
-}
-
-function Rodape() {
-  const t = useT()
-  return (
-    <footer className="mx-auto max-w-[1440px] px-5 pb-28 md:px-8 md:pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-[#DADADA] pt-8 text-[15px] text-[color:var(--suave)]">
-        <span>© {new Date().getFullYear()} Brig. {t('Todos os direitos reservados.', 'All rights reserved.')}</span>
-        <nav aria-label={t('Rodapé', 'Footer')} className="rodape"><a href="#servicos">{t('Serviços', 'Services')}</a><a href="#projetos">{t('Projetos', 'Projects')}</a><a href="#equipe">{t('Equipe', 'Team')}</a><a href={EMAIL}>{t('E-mail', 'Email')}</a></nav>
-      </div>
-    </footer>
+    <PainelPreto className="final">
+      <Mar parado={parado} className="mar-final" />
+      <section id="contato" className="contato">
+        <div>
+          <h2>{t('Conte o que você precisa', 'Tell us what you need')}</h2>
+          <p>{t('Uma ideia, um sistema que trava ou um processo ainda feito na planilha. A conversa começa por e-mail.', 'An idea, a system that keeps failing or a process still done in spreadsheets. The conversation starts by email.')}</p>
+          <a href={EMAIL}>contato@brig.dev.br</a>
+          <div data-forma="carta" aria-hidden className="carta" />
+        </div>
+        <form onSubmit={abrir} className="formulario">
+          <label>{t('Seu nome', 'Your name')}<input required name="nome" autoComplete="name" maxLength={120} value={nome} onChange={(e) => setNome(e.target.value.trimStart())} /></label>
+          <label>{t('Seu projeto', 'Your project')}<textarea required name="projeto" rows={6} maxLength={900} value={ideia} onChange={(e) => setIdeia(e.target.value.trimStart())} /></label>
+          <button className="botao branco" type="submit">{t('Abrir no meu e-mail', 'Open in my email')}</button>
+          <p>{t('O texto abre pronto no seu aplicativo de e-mail para você revisar e enviar.', 'The message opens in your email app, ready for you to review and send.')}</p>
+        </form>
+      </section>
+      <footer>
+        <div data-forma="marca" aria-hidden className="marca" />
+        <div className="linha-final">
+          <span>© {new Date().getFullYear()} Brig. {t('Todos os direitos reservados.', 'All rights reserved.')}</span>
+          <nav aria-label={t('Rodapé', 'Footer')}><a href="#servicos">{t('Serviços', 'Services')}</a><a href="#projetos">{t('Projetos', 'Projects')}</a><a href="#equipe">{t('Equipe', 'Team')}</a><a href={EMAIL}>{t('E-mail', 'Email')}</a></nav>
+        </div>
+      </footer>
+    </PainelPreto>
   )
 }
 
@@ -205,7 +286,7 @@ function BarraCelular() {
   const fechar = () => setAberta(null)
   const icone = (I: IconType) => <I size={20} aria-hidden />
   const itens = [
-    { id: 'servicos', label: t('Serviços', 'Services'), icon: icone(LuMonitorSmartphone), content: <Painel fechar={fechar} titulo={t('Serviços', 'Services')} d={t('Sites, aplicativos, nuvem e suporte 24 horas por dia.', 'Websites, apps, cloud and support 24 hours a day.')} href="#servicos" acao={t('Ver serviços', 'See services')} /> },
+    { id: 'servicos', label: t('Serviços', 'Services'), icon: icone(LuMonitorSmartphone), content: <Painel fechar={fechar} titulo={t('Serviços', 'Services')} d={t('Sites, aplicativos, IA, nuvem e suporte 24 horas por dia.', 'Websites, apps, AI, cloud and support 24 hours a day.')} href="#servicos" acao={t('Ver serviços', 'See services')} /> },
     { id: 'projetos', label: t('Projetos', 'Projects'), icon: icone(LuLayoutGrid), content: <Painel fechar={fechar} titulo={t('Projetos', 'Projects')} d="FechaLead, VendPerto, Movimenta, Time Ágil." href="#projetos" acao={t('Ver projetos', 'See projects')} /> },
     { id: 'equipe', label: t('Equipe', 'Team'), icon: icone(LuUsers), content: <Painel fechar={fechar} titulo={t('Equipe', 'Team')} d={t('Conheça quem constrói o seu projeto.', 'Meet the people who build your project.')} href="#equipe" acao={t('Conhecer a equipe', 'Meet the team')} /> },
     { id: 'contato', label: t('Contato', 'Contact'), icon: icone(LuMail), content: <Painel fechar={fechar} titulo={t('Falar com a Brig', 'Talk to Brig')} d={t('Conte sobre o projeto em poucas linhas.', 'Tell us about the project in a few lines.')} href="#contato" acao={t('Escrever para a Brig', 'Write to Brig')} /> },
@@ -214,6 +295,7 @@ function BarraCelular() {
 }
 
 export default function Landing() {
+  const [parado, setParado] = useState(false)
   const { language } = useLanguage()
   // O tema claro/escuro do site vale para admin e entrevista. Aqui o fundo é sempre branco.
   useLayoutEffect(() => {
@@ -224,5 +306,5 @@ export default function Landing() {
     document.documentElement.lang = language === 'pt' ? 'pt-BR' : 'en'
     document.title = language === 'pt' ? 'Brig: software sob medida' : 'Brig: custom software'
   }, [language])
-  return <div className="landing"><Topo /><main><Abertura /><Servicos /><Projetos /><Nome /><Equipe /><Contato /></main><Rodape /><BarraCelular /></div>
+  return <div className="landing"><Topo /><main><Abertura parado={parado} setParado={setParado} /><Servicos parado={parado} /><Projetos /><Nome /><Equipe /><Final parado={parado} /></main><BarraCelular /><Viajantes parado={parado} /></div>
 }
