@@ -1,6 +1,7 @@
 import '@fontsource-variable/geist'
 import './landing.css'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionStyle, type MotionValue } from 'framer-motion'
 import { LuArrowRight, LuArrowUpRight, LuLayoutGrid, LuMail, LuMonitorSmartphone, LuPause, LuPlay, LuUsers } from 'react-icons/lu'
 import type { IconType } from 'react-icons'
@@ -26,6 +27,7 @@ function Topo() {
         <nav aria-label={t('Principal', 'Main')} className="flex items-center gap-3 text-[15px] md:gap-8">
           <a className="topo-link" href="#servicos">{t('Serviços', 'Services')}</a>
           <a className="topo-link" href="#projetos">{t('Projetos', 'Projects')}</a>
+          <a className="topo-link so-largo" href="#caminho">{t('Como trabalhamos', 'How we work')}</a>
           <a className="topo-link" href="#equipe">{t('Equipe', 'Team')}</a>
           <button type="button" onClick={() => setLanguage(language === 'pt' ? 'en' : 'pt')} className="min-h-11 min-w-11 cursor-pointer hover:text-[color:var(--suave)]" aria-label={language === 'pt' ? 'Switch to English' : 'Mudar para português'}>{language === 'pt' ? 'EN' : 'PT'}</button>
           <a className="botao pequeno" href={CONTATO}>{t('Falar', 'Talk')}<span className="max-[429px]:hidden">&nbsp;{t('com a Brig', 'to Brig')}</span></a>
@@ -197,6 +199,61 @@ function Projetos() {
   )
 }
 
+const LARGO = '(min-width: 1024px)'
+const assinarLargo = (f: () => void) => { const m = matchMedia(LARGO); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }
+
+/** Situações em que uma empresa procura a Brig. O desenho ao lado acompanha a linha que está no meio da tela. */
+function Quando() {
+  const t = useT()
+  const largo = useSyncExternalStore(assinarLargo, () => matchMedia(LARGO).matches)
+  const [ativa, setAtiva] = useState(0)
+  const lista = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const itens = [...(lista.current?.children ?? [])]
+    const o = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setAtiva(itens.indexOf(e.target)) }, { rootMargin: '-60% 0px -38% 0px' })
+    itens.forEach((i) => o.observe(i))
+    return () => o.disconnect()
+  }, [])
+  const casos = [
+    { forma: 'planilha', dor: t('A empresa cresceu e a planilha não dá mais conta.', 'The company grew and the spreadsheet can no longer keep up.'), faz: t('A gente transforma o processo em um sistema, com cadastro, permissão por pessoa e histórico do que mudou.', 'We turn the process into a system, with records, permissions per person and a history of what changed.') },
+    { forma: 'ligacao', dor: t('Cada área usa um sistema, e nenhum conversa com o outro.', 'Each area uses its own system, and none of them talk to each other.'), faz: t('A gente integra o que você já tem. O dado entra uma vez e chega a quem precisa.', 'We integrate what you already have. Data goes in once and reaches whoever needs it.') },
+    { forma: 'apps', dor: t('O cliente quer resolver tudo pelo celular.', 'Customers want to do everything on their phones.'), faz: t('A gente cria o aplicativo e cuida da publicação no Google Play e na App Store.', 'We build the app and take care of releasing it on Google Play and the App Store.') },
+    { forma: 'alerta', dor: t('Quando o sistema cai, ninguém atende.', 'When the system goes down, nobody answers.'), faz: t('A gente mantém o que construiu, com suporte técnico 24 horas por dia, 7 dias por semana.', 'We maintain what we build, with technical support 24 hours a day, 7 days a week.') },
+  ]
+  return (
+    <section id="quando" className="quando">
+      <h2 className="titulo">{t('Quando uma empresa chama a Brig', 'When a company calls Brig')}</h2>
+      <div className="quando-dentro">
+        {largo ? <div className="quando-lado"><div data-forma={casos[ativa].forma} aria-hidden className="forma-quando" /></div> : null}
+        <ul ref={lista}>{casos.map((c, i) => <li key={c.forma} className={i === ativa ? 'ativa' : ''}>{largo ? null : <div data-forma={c.forma} aria-hidden className="forma-quando" />}<h3>{c.dor}</h3><p>{c.faz}</p></li>)}</ul>
+      </div>
+      <a className="seta" href={CONTATO}>{t('Contar o caso da minha empresa', 'Tell us about my company')} <LuArrowRight size={18} aria-hidden /></a>
+    </section>
+  )
+}
+
+/** O projeto como uma rota: o barco avança da conversa ao suporte conforme a rolagem. */
+function Caminho() {
+  const t = useT()
+  const reduz = useReducedMotion()
+  const ref = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.7', 'start 0.2'] })
+  const left = useTransform(scrollYProgress, [0, 1], ['0%', '100%'])
+  const passos = [
+    [t('Conversa', 'Conversation'), t('Você conta o problema. A gente entende como a empresa trabalha hoje e o que não pode parar.', 'You tell us the problem. We learn how the company works today and what cannot stop.')],
+    [t('Proposta', 'Proposal'), t('Escopo, prazo e valor por escrito, antes de qualquer linha de código.', 'Scope, schedule and price in writing, before any line of code.')],
+    [t('Construção', 'Build'), t('O sistema chega em partes. Sua equipe testa cada uma e pede ajustes no caminho.', 'The system arrives in parts. Your team tests each one and asks for changes along the way.')],
+    [t('Suporte', 'Support'), t('Entrou no ar, a gente continua. Atendimento técnico 24 horas por dia.', 'Once it is live, we stay. Technical support 24 hours a day.')],
+  ]
+  return (
+    <section id="caminho" className="caminho">
+      <h2 className="titulo">{t('Da conversa ao sistema no ar', 'From conversation to a live system')}</h2>
+      <div ref={ref} className="rota" aria-hidden><motion.span className="rota-feita" style={{ width: reduz ? '100%' : left }} /><div className="rota-trilho"><motion.div data-forma="barco-ida" className="rota-barco" style={{ left: reduz ? '100%' : left }} /></div></div>
+      <ol>{passos.map(([a, b], i) => <li key={i}><h3>{i + 1}. {a}</h3><p>{b}</p></li>)}</ol>
+    </section>
+  )
+}
+
 function Palavra({ p, de, ate, children }: { p: MotionValue<number>; de: number; ate: number; children: string }) {
   return <motion.span style={{ opacity: useTransform(p, [de, ate], [0.26, 1]) }}>{children} </motion.span>
 }
@@ -242,11 +299,17 @@ function Equipe() {
 function Final({ parado }: { parado: boolean }) {
   const t = useT()
   const [nome, setNome] = useState('')
+  const [empresa, setEmpresa] = useState('')
+  const [busca, setBusca] = useState('')
   const [ideia, setIdeia] = useState('')
+  const opcoes = [...cenas(t).map((c) => [c.id, c.nome]), ['nao-sei', t('Ainda não sei', 'Not sure yet')]]
   // Sem servidor próprio: monta o e-mail e deixa a pessoa revisar antes de enviar.
-  const abrir = (e: React.FormEvent) => {
+  const abrir = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    location.href = `${EMAIL}?subject=${encodeURIComponent(`${t('Projeto de', 'Project from')} ${nome.trim()}`)}&body=${encodeURIComponent(ideia.trim())}`
+    // Só espaços passam no "required" do navegador: limpa os campos e pede para ele avisar.
+    if (!nome.trim() || !empresa.trim() || !ideia.trim()) { const f = e.currentTarget; flushSync(() => { setNome(nome.trim()); setEmpresa(empresa.trim()); setIdeia(ideia.trim()) }); f.reportValidity(); return }
+    const linhas = [`${t('Nome', 'Name')}: ${nome.trim()}`, `${t('Empresa', 'Company')}: ${empresa.trim()}`, `${t('Procuro', 'Looking for')}: ${opcoes.find(([v]) => v === busca)?.[1]}`, '', ideia.trim()]
+    location.href = `${EMAIL}?subject=${encodeURIComponent(`${t('Projeto', 'Project')}: ${empresa.trim()}`)}&body=${encodeURIComponent(linhas.join('\r\n'))}`
   }
   return (
     <PainelPreto className="final">
@@ -259,8 +322,10 @@ function Final({ parado }: { parado: boolean }) {
           <div data-forma="carta" aria-hidden className="carta" />
         </div>
         <form onSubmit={abrir} className="formulario">
-          <label>{t('Seu nome', 'Your name')}<input required name="nome" autoComplete="name" maxLength={120} value={nome} onChange={(e) => setNome(e.target.value.trimStart())} /></label>
-          <label>{t('Seu projeto', 'Your project')}<textarea required name="projeto" rows={6} maxLength={900} value={ideia} onChange={(e) => setIdeia(e.target.value.trimStart())} /></label>
+          <div className="dupla"><label>{t('Seu nome', 'Your name')}<input required name="nome" autoComplete="name" maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} /></label>
+            <label>{t('Empresa', 'Company')}<input required name="empresa" autoComplete="organization" maxLength={120} value={empresa} onChange={(e) => setEmpresa(e.target.value)} /></label></div>
+          <label>{t('O que você procura', 'What you are looking for')}<select required name="busca" value={busca} onChange={(e) => setBusca(e.target.value)}><option value="" disabled>{t('Escolha uma opção', 'Choose an option')}</option>{opcoes.map(([v, nome]) => <option key={v} value={v}>{nome}</option>)}</select></label>
+          <label>{t('O que está acontecendo hoje', 'What is happening today')}<textarea required name="projeto" rows={4} maxLength={900} value={ideia} onChange={(e) => setIdeia(e.target.value)} /></label>
           <button className="botao branco" type="submit">{t('Abrir no meu e-mail', 'Open in my email')}</button>
           <p>{t('O texto abre pronto no seu aplicativo de e-mail para você revisar e enviar.', 'The message opens in your email app, ready for you to review and send.')}</p>
         </form>
@@ -306,5 +371,5 @@ export default function Landing() {
     document.documentElement.lang = language === 'pt' ? 'pt-BR' : 'en'
     document.title = language === 'pt' ? 'Brig: software sob medida' : 'Brig: custom software'
   }, [language])
-  return <div className="landing"><Topo /><main><Abertura parado={parado} setParado={setParado} /><Servicos parado={parado} /><Projetos /><Nome /><Equipe /><Final parado={parado} /></main><BarraCelular /><Viajantes parado={parado} /></div>
+  return <div className="landing"><Topo /><main><Abertura parado={parado} setParado={setParado} /><Servicos parado={parado} /><Quando /><Projetos /><Nome /><Caminho /><Equipe /><Final parado={parado} /></main><BarraCelular /><Viajantes parado={parado} /></div>
 }

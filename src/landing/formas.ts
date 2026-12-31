@@ -25,6 +25,15 @@ const DESENHOS: Record<string, Desenho> = {
     traco(c, 13); caixa(c, 20, 40, 208, 156, 18); c.stroke(); c.beginPath(); c.moveTo(20, 82); c.lineTo(228, 82); c.stroke()
     c.clearRect(102, 116, 210, 176); caixa(c, 110, 124, 192, 158, 18); c.stroke(); caixa(c, 134, 150, 82, 60, 8); c.fill(); caixa(c, 134, 230, 144, 14, 7); c.fill(); caixa(c, 234, 150, 44, 60, 8); c.fill()
   },
+  planilha: (c) => {
+    traco(c, 10); caixa(c, 14, 42, 292, 236, 18); c.stroke(); c.beginPath(); for (const y of [101, 160, 219]) { c.moveTo(14, y); c.lineTo(306, y) } for (const x of [112, 209]) { c.moveTo(x, 42); c.lineTo(x, 278) } c.stroke()
+    c.fillRect(14, 42, 292, 56); caixa(c, 126, 176, 68, 28, 8); c.fill()
+  },
+  ligacao: (c) => {
+    traco(c, 12); c.beginPath(); c.moveTo(84, 84); c.lineTo(236, 84); c.lineTo(160, 236); c.closePath(); c.stroke()
+    for (const [x, y] of [[76, 80], [244, 80], [160, 240]]) { c.beginPath(); c.arc(x, y, 58, 0, 7); c.save(); c.globalCompositeOperation = 'destination-out'; c.fill(); c.restore(); c.stroke(); c.beginPath(); c.arc(x, y, 24, 0, 7); c.fill() }
+  },
+  alerta: (c) => { traco(c, 15); c.beginPath(); c.moveTo(160, 40); c.lineTo(302, 278); c.lineTo(18, 278); c.closePath(); c.stroke(); traco(c, 24); c.beginPath(); c.moveTo(160, 124); c.lineTo(160, 190); c.stroke(); c.beginPath(); c.arc(160, 236, 14, 0, 7); c.fill() },
   carta: (c) => { traco(c, 15); caixa(c, 18, 62, 284, 198, 22); c.stroke(); c.beginPath(); c.moveTo(30, 82); c.lineTo(160, 178); c.lineTo(290, 82); c.stroke() },
   marca: (c, w, h) => { c.font = `600 ${h * 1.02}px "Geist Variable", sans-serif`; c.letterSpacing = `${-h * 0.055}px`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText('brig.dev', w / 2 - h * 0.02, h * 0.79) },
 }
@@ -39,7 +48,7 @@ async function criar(nome: string, n: number): Promise<Float32Array> {
   c.fillStyle = c.strokeStyle = '#000'
   const retrato = nome.startsWith('/')
   if (retrato) c.drawImage(await foto(nome), 0, 0, w, h)
-  else if (nome === 'barco') { const i = await foto('/landing/brig-icone.png'); const l = 300, a = (l * i.height) / i.width; c.drawImage(i, (w - l) / 2, (h - a) / 2, l, a) }
+  else if (nome === 'barco' || nome === 'barco-ida') { if (nome === 'barco-ida') { c.translate(w, 0); c.scale(-1, 1) } const i = await foto('/landing/brig-icone.png'); const l = 300, a = (l * i.height) / i.width; c.drawImage(i, (w - l) / 2, (h - a) / 2, l, a) }
   else { if (nome === 'marca' || nome === 'suporte') await document.fonts.load('600 100px "Geist Variable"', 'brig.dev'); DESENHOS[nome](c, w, h) }
   const d = c.getImageData(0, 0, w, h).data
   // Peso de cada pixel: nas formas é a opacidade; nos retratos, o quanto o ponto é escuro.
