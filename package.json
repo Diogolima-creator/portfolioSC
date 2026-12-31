@@ -3,6 +3,10 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./src/main.tsx"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsr generate && tsc -b && vite build",
@@ -10,13 +14,16 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^6.0.2",
     "@tanstack/react-router": "^1.139.7",
+    "clsx": "^2.1.1",
     "firebase": "^12.6.0",
     "framer-motion": "^12.11.0",
     "next-themes": "^0.4.6",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-icons": "^5.5.0",
+    "tailwind-merge": "^2.6.2",
     "uuid": "^13.0.0"
   },
   "devDependencies": {

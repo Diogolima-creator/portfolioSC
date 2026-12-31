@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 
 type Language = 'pt' | 'en'
 
@@ -11,7 +11,21 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined)
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>('pt')
+  const [language, setLanguage] = useState<Language>(() => {
+    try {
+      return localStorage.getItem('brig-idioma') === 'en' ? 'en' : 'pt'
+    } catch {
+      return 'pt'
+    }
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('brig-idioma', language)
+    } catch {
+      // Navegação privada: o idioma vale só nesta visita.
+    }
+  }, [language])
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage }}>
